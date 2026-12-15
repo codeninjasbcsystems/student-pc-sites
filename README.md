@@ -26,6 +26,21 @@ and uses it as CREATE's allowed sites list. A PC where a student is signed in pi
 * If the file has fewer than 5 good lines, or cannot be downloaded, every PC keeps its last good list.
 * Each PC writes every change, and any problem, to `C:\ProgramData\CodeNinjasBC\Update-Sites.log`.
 
+## The CREATE Lockdown Kit
+
+The [kit](kit) folder holds the scripts that set up each student PC. To use it:
+
+1. Open [kit/CREATE Lockdown Kit.zip](kit/CREATE%20Lockdown%20Kit.zip) and click the download button (Download raw file).
+2. Copy the zip to a USB and extract it there, keeping all the files together in one folder.
+3. On the PC, sign in to the Admin account, right click the launcher you need and choose Run as administrator:
+   * `2 Admin setup.cmd` for a PC being set up for the first time (after `1 CREATE setup.cmd` has been run while signed in to CREATE)
+   * `3 Lockdown update only.cmd` to apply the latest kit to a PC that is already set up
+   * `4 Undo lockdown.cmd` to remove the lockdown
+
+`README CREATE Lockdown Kit.pdf` explains how everything works and lists known fixes. The loose files in the kit folder are the same files as the zip, so you can read them here.
+
+When the kit changes, upload the new files here so every centre gets the same version.
+
 ## Before you add a site
 
 * Open it on a staff PC first and check it is right for students.
