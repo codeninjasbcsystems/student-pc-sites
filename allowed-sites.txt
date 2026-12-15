@@ -1,0 +1,69 @@
+# CODE NINJAS BC: WEBSITES THE CREATE ACCOUNT CAN OPEN
+# Every student PC downloads this file about every 15 minutes and uses it as its allowed sites list.
+#
+# How to write a line:
+#   example.com            allows example.com and every address that ends in .example.com
+#   example.com/some/page  allows only that part of the site
+#   appname://*           lets a website open that app (PCs on kit version 2026.12.14 or newer)
+#   Anything after a # is a note and is ignored. Blank lines are ignored.
+#   Do not add http:// or https:// (the PCs remove it if you do).
+#
+# Safety checks on the PCs:
+#   A line that is not a website address is skipped.
+#   If the file has fewer than 5 good lines, or cannot be downloaded, the PCs keep their last good list.
+
+# Code Ninjas
+codeninjas.com                          # Ninja Hub (ninjahub.codeninjas.com), IMPACT and every Code Ninjas page
+ninjaloginb2c.b2clogin.com              # Ninja Hub sign in page
+
+# Typing
+edclub.com                              # every centre's EdClub, for example codeninjasvancouvereast.edclub.com
+edclub.dev                              # EdClub lesson activities (videos and games)
+edclub.app                              # EdClub lesson activities (videos and games)
+typingclub.com
+monkeytype.com
+
+# Class games
+kahoot.it
+kahoot.com
+blooket.com
+gimkit.com
+gimkitconnect.com                       # Gimkit game servers
+pixoguess.com
+garticphone.com
+chess.com
+jynxed.party
+
+# Coding and making
+arcade.makecode.com
+trg-arcade.userpxt.io                   # MakeCode Arcade game preview
+tinkercad.com
+code.org
+turbowarp.org                           # TurboWarp editor and extensions.turbowarp.org
+unity.com                               # Unity Learn, docs and sign in (includes login.unity.com and api.unity.com)
+unity3d.com                             # Unity scripting reference
+unityhub://*                            # lets the Unity sign in page hand back to Unity Hub
+github.com
+raw.githubusercontent.com
+github.io                               # opens EVERY site hosted on GitHub Pages, including unblocked games sites
+
+# Research and AI
+wikipedia.org
+gemini.google.com
+chatgpt.com
+claude.ai
+accounts.google.com                     # Google sign in (Gemini and sign in with Google buttons)
+accounts.youtube.com                    # one step of Google sign in only; YouTube itself stays blocked
+
+# JR curriculum (SOP 4.0)
+arcademics.com
+sheppardsoftware.com
+teachyourmonstertoread.com
+starfall.com
+codespark.com
+archive.org/details/light-bot_20201221  # LightBot only, not the rest of the Internet Archive
+archive.org/embed/light-bot_20201221
+tangramonline.com
+logiclike.com
+mathsisfun.com                          # all of Maths is Fun, including Sokoban
+sokoban.com
