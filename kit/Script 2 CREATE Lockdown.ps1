@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.18
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.18b
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.18'
+    $KitVersion = '2026.12.18b'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
@@ -117,6 +117,7 @@
         'chrome.exe'
         'Unity Hub.exe'     # Unity Hub
         'Unity.exe'         # Unity editor
+        'Taskmgr.exe'       # Task Manager
     )
 
     # $true installs the uBlock Origin Lite ad blocker in Chrome for the CREATE account, $false does not
