@@ -1,7 +1,9 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.15
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.18
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
+    $KitVersion = '2026.12.18'
+
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
     # Name of the restricted Windows account
@@ -42,7 +44,6 @@
         'turbowarp.org'                            # TurboWarp editor and extensions.turbowarp.org
         'unity.com'                                # Unity Learn, docs and sign in (includes login.unity.com and api.unity.com)
         'unity3d.com'                              # Unity scripting reference
-        'unityhub://*'                             # lets the Unity sign in page hand back to Unity Hub
         'github.com'
         'raw.githubusercontent.com'
         'github.io'                                # opens EVERY site hosted on GitHub Pages, including unblocked games sites
@@ -120,6 +121,12 @@
 
     # $true installs the uBlock Origin Lite ad blocker in Chrome for the CREATE account, $false does not
     $InstallAdBlocker = $true
+
+    # Network drives the CREATE account gets. Leave the path empty ('') to copy that drive from the staff account
+    # running this script. Or give the path yourself, for example: 'Z' = '\\SERVER\Curriculum'
+    $NetworkDrives = [ordered]@{
+        'Z' = ''
+    }
 
     # ==================== END OF SETTINGS ====================
 
@@ -227,7 +234,7 @@ $ListUrl = '__URL__'
 $cnFolder = Join-Path $env:ProgramData 'CodeNinjasBC'
 $savedList = Join-Path $cnFolder 'allowed-sites-current.txt'
 $logFile = Join-Path $cnFolder 'Update-Sites.log'
-$chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*')
+$chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*', 'unityhub://*')
 
 function Write-Log($text) {
     try {
@@ -327,7 +334,7 @@ $chromeKey = "$sid\Software\Policies\Google\Chrome"
 $block = $hku.OpenSubKey("$chromeKey\URLBlocklist")
 if (-not $block) { return }   # the lockdown is not on for this account, so leave it alone
 $block.Close()
-$wanted = @($chromePages + $sites)
+$wanted = @($chromePages + $sites | Select-Object -Unique)
 $current = @()
 $k = $hku.OpenSubKey("$chromeKey\URLAllowlist")
 if ($k) {
@@ -410,8 +417,8 @@ try {
         # ---------- Chrome ----------
         $chrome = 'Software\Policies\Google\Chrome'
         Set-List "$chrome\URLBlocklist" @('*')
-        $chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*')
-        Set-List "$chrome\URLAllowlist" ($chromePages + $AllowedSites)
+        $chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*', 'unityhub://*')
+        Set-List "$chrome\URLAllowlist" @($chromePages + $AllowedSites | Select-Object -Unique)
         Set-Dword $chrome 'DownloadRestrictions' 3
         Set-Dword $chrome 'IncognitoModeAvailability' 1
         Set-Dword $chrome 'BrowserGuestModeEnabled' 0
@@ -457,14 +464,39 @@ try {
         Set-Dword $explorer 'NoRun' 1
         Set-Dword $explorer 'NoControlPanel' 1
         $system = 'Software\Microsoft\Windows\CurrentVersion\Policies\System'
-        Set-Dword $system 'DisableTaskMgr' 1
+        $k = $hku.OpenSubKey("$root\$system", $true)
+        if ($k) { $k.DeleteValue('DisableTaskMgr', $false); $k.Close() }
         Set-Dword $system 'DisableRegistryTools' 1
         Set-Dword $system 'DisableChangePassword' 1
         Set-Dword 'Software\Policies\Microsoft\Windows\System' 'DisableCMD' 1
         Set-Dword 'Software\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' 1
         Set-Dword 'Software\Policies\Microsoft\Windows\Explorer' 'NoUseStoreOpenWith' 1
         Set-Dword 'Software\Policies\Microsoft\WindowsStore' 'RemoveWindowsStore' 1
-        Say ('Windows: only ' + ($AllowedPrograms -join ', ') + ' can open. Settings, Run box, Task Manager, Command Prompt and Registry Editor blocked.') Green
+        Say ('Windows: only ' + ($AllowedPrograms -join ', ') + ' can open. Settings, Run box, Command Prompt and Registry Editor blocked. Task Manager allowed.') Green
+
+        # ---------- Network drives ----------
+        foreach ($letter in $NetworkDrives.Keys) {
+            $L = ([string]$letter).Trim().TrimEnd(':').ToUpper()
+            $target = [string]$NetworkDrives[$letter]
+            $staffDrive = Get-Item -Path "Registry::HKEY_CURRENT_USER\Network\$L" -ErrorAction SilentlyContinue
+            if (-not $target -and $staffDrive) { $target = [string]$staffDrive.GetValue('RemotePath') }
+            if (-not $target) {
+                Say "Drive ${L}: is not mapped on this staff account, so $StudentUser does not get it. Map ${L}: here first (or type its path in the settings), then run this again." Yellow
+                continue
+            }
+            $driveKey = "Network\$L"
+            $hku.DeleteSubKeyTree("$root\$driveKey", $false)
+            Set-Text $driveKey 'RemotePath' $target
+            Set-Text $driveKey 'ProviderName' 'Microsoft Windows Network'
+            Set-Dword $driveKey 'ProviderType' 0x20000
+            Set-Dword $driveKey 'ConnectionType' 1
+            Set-Dword $driveKey 'DeferFlags' 4
+            if ($staffDrive -and ([string]$staffDrive.GetValue('RemotePath') -eq $target)) {
+                $driveUser = $staffDrive.GetValue('UserName')
+                if ($driveUser -is [string] -and $driveUser) { Set-Text $driveKey 'UserName' $driveUser }
+            }
+            Say "Drive ${L}: ($target) added to $StudentUser. If it asks for a user name and password the first time, enter them and tick Remember my credentials." Green
+        }
 
         # ---------- Stop the CREATE account's own startup programs (OneDrive, Edge, Teams) ----------
         $hku.DeleteSubKeyTree("$root\Software\Microsoft\Windows\CurrentVersion\Run", $false)
@@ -594,9 +626,13 @@ foreach ($kind in @('Unity', 'Godot')) {
         Say "Could not set up the online sites list check: $($_.Exception.Message)" Yellow
     }
 
+    try {
+        Set-Content -Path (Join-Path $cnFolder 'kit-version.txt') -Value "CREATE Lockdown Kit $KitVersion, run $(Get-Date -Format 'yyyy-MM-dd HH:mm')" -Encoding UTF8
+    } catch { }
+
     Say ''
     if ($ok) {
-        Say 'DONE. The CREATE account is locked down.' Green
+        Say "DONE. The CREATE account is locked down (kit version $KitVersion)." Green
         Say 'Next: restart the PC, sign in to CREATE, and do the tests in Part 5 of the guide.' Green
     } else {
         Say 'NOT FINISHED. Take a photo of this window and send it to ownership.' Red
