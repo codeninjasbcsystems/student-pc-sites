@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.18b
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.18c
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.18b'
+    $KitVersion = '2026.12.18c'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
@@ -220,6 +220,13 @@
     New-Item -ItemType Directory -Path $cnFolder -Force | Out-Null
     & icacls.exe $cnFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' 2>&1 | Out-Null
 
+    # ---------- Files on the network drives can open in Chrome (file:///Z:/ and so on) ----------
+    $driveFileUrls = @()
+    foreach ($letter in $NetworkDrives.Keys) {
+        $L = ([string]$letter).Trim().TrimEnd(':').ToUpper()
+        if ($L -match '^[A-Z]$') { $driveFileUrls += @("file:///${L}:/", "file:///$($L.ToLower()):/") }
+    }
+
     # ---------- Online sites list ----------
     # Update-Sites.ps1 downloads the list, checks every line is a website address, saves it as allowed-sites-current.txt,
     # and gives it to CREATE's Chrome while CREATE is signed in. It only ever reads text; it never runs anything it downloads.
@@ -235,7 +242,7 @@ $ListUrl = '__URL__'
 $cnFolder = Join-Path $env:ProgramData 'CodeNinjasBC'
 $savedList = Join-Path $cnFolder 'allowed-sites-current.txt'
 $logFile = Join-Path $cnFolder 'Update-Sites.log'
-$chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*', 'unityhub://*')
+$chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*', 'unityhub://*'__DRIVES__)
 
 function Write-Log($text) {
     try {
@@ -358,7 +365,8 @@ try {
     Write-Log "Could not update $StudentUser's Chrome: $($_.Exception.Message)"
 }
 '@
-        $updaterCode = $updaterCode.Replace('__STUDENT__', $StudentUser).Replace('__URL__', $SiteListUrl)
+        $driveText = ($driveFileUrls | ForEach-Object { ", '" + $_ + "'" }) -join ''
+        $updaterCode = $updaterCode.Replace('__STUDENT__', $StudentUser).Replace('__URL__', $SiteListUrl).Replace('__DRIVES__', $driveText)
         Set-Content -Path $updaterFile -Value $updaterCode -Encoding UTF8
         $online = @()
         try { $online = @(& $updaterFile -DownloadOnly) } catch { }
@@ -418,7 +426,7 @@ try {
         # ---------- Chrome ----------
         $chrome = 'Software\Policies\Google\Chrome'
         Set-List "$chrome\URLBlocklist" @('*')
-        $chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*', 'unityhub://*')
+        $chromePages = @('chrome://settings', 'chrome://policy', 'chrome://newtab', 'chrome://new-tab-page', 'chrome-untrusted://*', 'unityhub://*') + $driveFileUrls
         Set-List "$chrome\URLAllowlist" @($chromePages + $AllowedSites | Select-Object -Unique)
         Set-Dword $chrome 'DownloadRestrictions' 3
         Set-Dword $chrome 'IncognitoModeAvailability' 1
