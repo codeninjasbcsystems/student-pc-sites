@@ -5,6 +5,7 @@
 #   example.com            allows example.com and every address that ends in .example.com
 #   example.com/some/page  allows only that part of the site
 #   appname://*           lets a website open that app (PCs on kit version 2026.12.14 or newer)
+#   file:///C:/           lets Chrome open files on that drive (PCs on kit version 2026.12.21 or newer)
 #   Anything after a # is a note and is ignored. Blank lines are ignored.
 #   Do not add http:// or https:// (the PCs remove it if you do).
 #
@@ -38,6 +39,7 @@ jynxed.party
 arcade.makecode.com
 trg-arcade.userpxt.io                   # MakeCode Arcade game preview
 tinkercad.com
+cdn.jsdelivr.net                        # code libraries some coding activities load
 code.org
 turbowarp.org                           # TurboWarp editor and extensions.turbowarp.org
 unity.com                               # Unity Learn, docs and sign in (includes login.unity.com and api.unity.com)
@@ -61,9 +63,14 @@ sheppardsoftware.com
 teachyourmonstertoread.com
 starfall.com
 codespark.com
+beginlearning.com                       # codeSpark Academy sign in (Begin)
 archive.org/details/light-bot_20201221  # LightBot only, not the rest of the Internet Archive
 archive.org/embed/light-bot_20201221
 tangramonline.com
 logiclike.com
 mathsisfun.com                          # all of Maths is Fun, including Sokoban
 sokoban.com
+
+# Files on the PC and the network drive
+file:///C:/                             # files on the C drive open in Chrome
+file:///Z:/                             # files on the Z drive open in Chrome

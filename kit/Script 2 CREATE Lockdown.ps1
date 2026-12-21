@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.18c
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.21
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.18c'
+    $KitVersion = '2026.12.21'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
@@ -40,6 +40,9 @@
         'arcade.makecode.com'
         'trg-arcade.userpxt.io'                    # MakeCode Arcade game preview
         'tinkercad.com'
+        'cdn.jsdelivr.net'                         # code libraries some coding activities load
+        'file:///C:/'                              # files on the C drive open in Chrome
+        'file:///c:/'
         'code.org'
         'turbowarp.org'                            # TurboWarp editor and extensions.turbowarp.org
         'unity.com'                                # Unity Learn, docs and sign in (includes login.unity.com and api.unity.com)
@@ -60,6 +63,7 @@
         'teachyourmonstertoread.com'
         'starfall.com'
         'codespark.com'
+        'beginlearning.com'                        # codeSpark Academy sign in (Begin)
         'archive.org/details/light-bot_20201221'   # LightBot only, not the rest of the Internet Archive
         'archive.org/embed/light-bot_20201221'
         'tangramonline.com'
@@ -258,6 +262,13 @@ function Get-Sites($text) {
     foreach ($raw in ($text -split "`r?`n")) {
         $line = ($raw -replace '#.*$', '') -replace '^[\s,''"]+|[\s,''"]+$', ''
         if (-not $line) { continue }
+        # Files on one drive, such as file:///C:/ or file:///Z:/ (lets Chrome open files there). All of file:// is never allowed.
+        if ($line -match '^file:///([A-Za-z]):/([A-Za-z0-9._~%/-]*)$') {
+            foreach ($entry in @(('file:///' + $Matches[1].ToUpper() + ':/' + $Matches[2]), ('file:///' + $Matches[1].ToLower() + ':/' + $Matches[2]))) {
+                if (-not $sites.Contains($entry)) { $sites.Add($entry) }
+            }
+            continue
+        }
         # An app link such as unityhub://* (lets a website hand back to an app). Web and system schemes are refused.
         if ($line -match '^([a-z][a-z0-9+.-]*):(//)?\*$') {
             $scheme = $Matches[1].ToLowerInvariant()
