@@ -1,6 +1,58 @@
-# Code Ninjas BC student PC allowed sites
+# Code Ninjas BC student PCs
 
-`allowed-sites.txt` is the list of websites the CREATE account can open in Chrome on every Code Ninjas BC student PC.
+This page holds the list of websites students can open, and the kit that sets up each student PC.
+
+## Quick guide for staff
+
+**Start here. You don't need anything else on this page for day to day work.**
+
+### The two logins on every student PC
+
+| Login | Who uses it | What it can do |
+|---|---|---|
+| **CREATE** | Students, every class | Chrome (approved sites only), Unity, Godot, Task Manager, the Z drive |
+| **Admin** | Staff only | Everything |
+
+* Never tell a student the Admin password, and never sign a student in to Admin.
+* If a student needs something CREATE can't do, ask a manager. Don't let them use Admin as a workaround.
+
+### Common situations
+
+**A website a class needs is blocked**
+Post the full address in Discord and tag your manager. Once it's added, every PC picks it up by itself within about 20 minutes.
+
+**Something won't open or keeps crashing**
+1. Close the program and try again.
+2. Sign out of CREATE and sign back in.
+3. Restart the PC.
+4. Still broken? Take a photo of the error, note the PC's name or number, and post both in Discord.
+
+**A Unity project takes a long time to open**
+That's normal the first time a project opens on a PC. The second time is fast. On a newly set up PC, open each student's project once before class.
+
+**Something needs changing in Windows Settings for CREATE** (for example the default browser or the mouse speed)
+CREATE can't open Settings. Ask a manager to undo the lockdown, change the setting in CREATE, then turn the lockdown back on (steps below).
+
+**A manager asks you to update a PC**
+1. Download the kit and put it on a USB (see "The CREATE Lockdown Kit" below).
+2. On the student PC, sign in to **Admin**.
+3. On the USB, right click **3 Lockdown update only.cmd** and choose **Run as administrator**. Click Yes if Windows asks.
+4. Wait for the green **DONE** line, then close the window.
+5. Restart the PC.
+
+**Undo the lockdown and turn it back on** (managers)
+1. Sign in to **Admin**, right click **4 Undo lockdown.cmd** on the USB, and choose **Run as administrator**.
+2. Sign in to **CREATE** and make the change.
+3. Sign back in to **Admin** and run **3 Lockdown update only.cmd** the same way.
+
+### Please don't
+
+* Edit any of the files in the kit folder.
+* Try to get around a blocked site or program. Ask instead, so it gets fixed for every centre.
+
+## For managers and technical staff
+
+`allowed-sites.txt` is the list of websites the CREATE account can open in Chrome on every Code Ninjas BC student PC. Everything below explains how to change it and how the kit works.
 
 ## How it works
 
