@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.29
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.29b
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.29'
+    $KitVersion = '2026.12.29b'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
@@ -579,6 +579,37 @@ try {
         }
     } catch {
         Say "Could not add Godot to the Start menu: $($_.Exception.Message)" Yellow
+    }
+
+    # ---------- Firewall: let Unity and Godot accept connections without asking ----------
+    # A standard user cannot answer the Windows Firewall question, and closing it can add block rules, so allow them here.
+    try {
+        $fwGroup = 'Code Ninjas BC'
+        Get-NetFirewallRule -Group $fwGroup -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+        $fwPrograms = @()
+        $fwPrograms += @(Get-ChildItem -Path "$env:ProgramFiles\Unity\Hub\Editor\*\Editor\Unity.exe" -ErrorAction SilentlyContinue)
+        $fwPrograms += @(Get-ChildItem -Path "$env:ProgramFiles\Unity\Hub\Editor\*\Editor\Data\Resources\PackageManager\Server\UnityPackageManager.exe" -ErrorAction SilentlyContinue)
+        $fwPrograms += @(Get-ChildItem -Path "$env:ProgramFiles\Unity Hub\Unity Hub.exe" -ErrorAction SilentlyContinue)
+        $fwPrograms += @(Get-ChildItem -Path "$env:ProgramFiles\Godot\*.exe" -ErrorAction SilentlyContinue)
+        $fwPaths = @($fwPrograms | ForEach-Object { $_.FullName })
+        # Remove block rules Windows added for these programs when the question was closed or answered no
+        $removed = 0
+        foreach ($rule in @(Get-NetFirewallRule -Direction Inbound -Action Block -ErrorAction SilentlyContinue)) {
+            $app = ($rule | Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue).Program
+            if ($app -and $app -ne 'Any') {
+                $appPath = [Environment]::ExpandEnvironmentVariables($app)
+                if ($fwPaths | Where-Object { $_ -ieq $appPath }) {
+                    $rule | Remove-NetFirewallRule -ErrorAction SilentlyContinue
+                    $removed++
+                }
+            }
+        }
+        foreach ($exe in $fwPrograms) {
+            New-NetFirewallRule -DisplayName ("Code Ninjas allow " + $exe.Name + " (" + $exe.Directory.FullName + ")") -Group $fwGroup -Direction Inbound -Program $exe.FullName -Action Allow -Profile Any | Out-Null
+        }
+        Say "Firewall: $($fwPrograms.Count) Unity and Godot programs allowed ($removed old block rules removed), so the Windows Firewall question no longer appears." Green
+    } catch {
+        Say "Could not set the firewall rules: $($_.Exception.Message)" Yellow
     }
 
     # ---------- Protect Unity and Godot projects (folder lock plus hourly backup) ----------

@@ -1,4 +1,4 @@
-# CODE NINJAS BC  |  SCRIPT 3: UNDO THE CREATE ACCOUNT LOCKDOWN  |  version 2026.12.12b
+# CODE NINJAS BC  |  SCRIPT 3: UNDO THE CREATE ACCOUNT LOCKDOWN  |  version 2026.12.29
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Removes every restriction that Script 2 added to the CREATE account. The CREATE account itself is kept.
 & {
@@ -70,6 +70,7 @@
         if (Test-Path $startupLink) { Remove-Item $startupLink -Force }
         Unregister-ScheduledTask -TaskName 'Code Ninjas Protect Projects' -Confirm:$false -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName 'Code Ninjas Update Sites' -Confirm:$false -ErrorAction SilentlyContinue
+        Get-NetFirewallRule -Group 'Code Ninjas BC' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
         foreach ($f in @('Update-Sites.ps1', 'allowed-sites-current.txt')) {
             Remove-Item -Path (Join-Path $env:ProgramData "CodeNinjasBC\$f") -Force -ErrorAction SilentlyContinue
         }
