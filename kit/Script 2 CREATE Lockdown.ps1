@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.21
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.29
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.21'
+    $KitVersion = '2026.12.29'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
@@ -122,6 +122,13 @@
         'Unity Hub.exe'     # Unity Hub
         'Unity.exe'         # Unity editor
         'Taskmgr.exe'       # Task Manager
+        # Helpers Unity starts in the background (students cannot do anything with these on their own)
+        'UnityPackageManager.exe'
+        'Unity.Licensing.Client.exe'
+        'UnityShaderCompiler.exe'
+        'UnityCrashHandler64.exe'
+        'bee_backend.exe'
+        'dotnet.exe'
     )
 
     # $true installs the uBlock Origin Lite ad blocker in Chrome for the CREATE account, $false does not
@@ -488,7 +495,8 @@ try {
         if ($k) { $k.DeleteValue('DisableTaskMgr', $false); $k.Close() }
         Set-Dword $system 'DisableRegistryTools' 1
         Set-Dword $system 'DisableChangePassword' 1
-        Set-Dword 'Software\Policies\Microsoft\Windows\System' 'DisableCMD' 1
+        # 2 = no Command Prompt window, but programs such as Unity can still run commands in the background
+        Set-Dword 'Software\Policies\Microsoft\Windows\System' 'DisableCMD' 2
         Set-Dword 'Software\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' 1
         Set-Dword 'Software\Policies\Microsoft\Windows\Explorer' 'NoUseStoreOpenWith' 1
         Set-Dword 'Software\Policies\Microsoft\WindowsStore' 'RemoveWindowsStore' 1
