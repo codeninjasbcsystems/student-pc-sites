@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.29b
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.30
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.29b'
+    $KitVersion = '2026.12.30'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 
@@ -134,11 +134,14 @@
     # $true installs the uBlock Origin Lite ad blocker in Chrome for the CREATE account, $false does not
     $InstallAdBlocker = $true
 
-    # Network drives the CREATE account gets. Leave the path empty ('') to copy that drive from the staff account
-    # running this script. Or give the path yourself, for example: 'Z' = '\\SERVER\Curriculum'
+    # Network drives the CREATE account gets. Empty by default: staff open the curriculum drive by hand
+    # in File Explorer so students cannot change its files.
+    # To give CREATE a drive anyway, add a line such as  'Z' = ''  (empty copies it from the staff account
+    # running this script) or  'Z' = '\\SERVER\Curriculum'
     $NetworkDrives = [ordered]@{
-        'Z' = ''
     }
+    # Drive letters taken away from CREATE (earlier kits mapped Z for CREATE)
+    $RemoveNetworkDrives = @('Z')
 
     # ==================== END OF SETTINGS ====================
 
@@ -503,6 +506,16 @@ try {
         Say ('Windows: only ' + ($AllowedPrograms -join ', ') + ' can open. Settings, Run box, Command Prompt and Registry Editor blocked. Task Manager allowed.') Green
 
         # ---------- Network drives ----------
+        foreach ($letter in $RemoveNetworkDrives) {
+            $L = ([string]$letter).Trim().TrimEnd(':').ToUpper()
+            if ($NetworkDrives.Contains($L)) { continue }
+            $nk = $hku.OpenSubKey("$root\Network\$L")
+            if ($nk) {
+                $nk.Close()
+                $hku.DeleteSubKeyTree("$root\Network\$L", $false)
+                Say "Drive ${L}: removed from $StudentUser. Staff open the curriculum drive by hand when it is needed." Green
+            }
+        }
         foreach ($letter in $NetworkDrives.Keys) {
             $L = ([string]$letter).Trim().TrimEnd(':').ToUpper()
             $target = [string]$NetworkDrives[$letter]
