@@ -55,9 +55,9 @@ CREATE can't open Settings. Ask a manager to undo the lockdown, change the setti
 Passwords are in the Google Sheet on the CD computer. Don't write them anywhere else.
 
 1. **Make the CREATE login.** Signed in to Admin, open Settings, Accounts, Other users, and add a local account called **CREATE** with the student password. Leave it as a Standard user.
-2. **Get the kit.** Download `kit/CREATE Lockdown Kit.zip` from this page (or copy it from the curriculum drive), right click it, choose **Extract All**, and extract it to `C:\Users\Public\Documents`, so both logins can reach it.
+2. **Get the kit.** From the curriculum drive, copy the whole **CREATE Lockdown Kit** folder, including its **Installers** folder, to `C:\Users\Public\Documents` so both logins can reach it. (The zip on this page has the scripts but not the installers, which are too big for GitHub. If you use the zip, extract it there and copy the Installers folder in next to the scripts.)
 3. **Sign in to CREATE** and double click **1 CREATE setup.cmd**. When Default apps opens, click **Google Chrome** and then **Set default**. This step matters: without it, Unity's Google sign in won't work. Sign out.
-4. **Sign in to Admin**, right click **2 Admin setup.cmd**, choose **Run as administrator**, click Yes, and wait for the green **DONE** line. Restart the PC.
+4. **Sign in to Admin**, right click **2 Admin setup.cmd**, choose **Run as administrator**, click Yes, and wait for the green **DONE** line. If Unity or Godot is missing it installs them first, which can take 15 minutes, so leave the window open. Restart the PC.
 5. **Sign in to CREATE** and check it: Chrome opens EdClub and Ninja Hub, and other sites are blocked.
 6. **Sign in to the shared Google account** on the Google website in Chrome, then sign in to Unity Hub with Google. Click **Open** when Chrome asks to open Unity Hub.
 7. **Open each student's Unity project once.** The first open on a new PC is slow; after that it's fast.
