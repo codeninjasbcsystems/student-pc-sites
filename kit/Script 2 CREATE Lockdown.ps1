@@ -1,8 +1,8 @@
-# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.30b
+# CODE NINJAS BC  |  SCRIPT 2: CREATE ACCOUNT LOCKDOWN  |  version 2026.12.30c
 # Run while signed in to the STAFF account, in Windows PowerShell opened with "Run as administrator".
 # Only changes the CREATE account. Safe to run again any time, for example after the allowed sites list changes.
 & {
-    $KitVersion = '2026.12.30b'
+    $KitVersion = '2026.12.30c'
 
     # ==================== SETTINGS (ownership keeps these the same at every centre) ====================
 

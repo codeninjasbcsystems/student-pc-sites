@@ -1,6 +1,7 @@
-# CODE NINJAS BC  |  SCRIPT 4: INSTALL AND MOVE UNITY AND GODOT INTO CREATE  |  version 2026.12.30
+# CODE NINJAS BC  |  SCRIPT 4: INSTALL AND MOVE UNITY AND GODOT INTO CREATE  |  version 2026.12.30c
 # Run while signed in to the ADMIN account, in Windows PowerShell opened with "Run as administrator".
-# 0. Installs Unity Hub, the Unity editor and Godot from the kit's Installers folder if they are missing.
+# 0. Installs Unity Hub and Godot if they are missing: from the kit's Installers folder if it
+#    has them, otherwise downloaded from Unity and Godot and checked before they run.
 # 1. Checks Unity Hub and the Unity editors are installed for every account.
 # 2. Copies Godot into C:\Program Files\Godot if it only lives in another account's folders.
 # 3. Moves every Unity and Godot project saved in the other accounts into the CREATE account's Documents.
@@ -10,16 +11,43 @@
     $StudentUser = 'CREATE'
 
     # ==================== SETTINGS ====================
-    # The versions every centre uses. Put their installers in a folder called Installers inside the kit folder:
-    #   Unity Hub:     UnityHubSetup.exe                       (unity.com/download)
-    #   Unity editor:  UnityEditorSetup or UnitySetup64 file with 2022.3.62f3 in its name (Unity download archive,
-    #                  "Unity Editor 64 bit" for Windows)
-    #   Godot:         Godot_v4.7.2-stable_win64.exe, or the .zip it comes in (godotengine.org)
-    $UnityVersion = '2022.3.62f3'
-    $GodotVersion = '4.7.2'
+    # The versions every centre uses. Missing ones are downloaded from the official sites below, unless an
+    # Installers folder next to these scripts already has the file (handy with slow internet: copy them there once).
+    $GodotVersion   = '4.7.2'
+    $GodotZipSha512 = '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993'   # from Godot's SHA512-SUMS.txt
     # ==================================================
+    $hubUrl    = 'https://public-cdn.cloud.unity3d.com/hub/prod/UnityHubSetup.exe'
+    $godotZipName = "Godot_v$GodotVersion-stable_win64.exe.zip"
+    $godotUrl  = "https://github.com/godotengine/godot/releases/download/$GodotVersion-stable/$godotZipName"
     $kitFolder = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
     $installerFolder = Join-Path $kitFolder 'Installers'
+    $downloadFolder = Join-Path $env:ProgramData 'CodeNinjasBC\Downloads'
+
+    # Finds an installer in the Installers folder, or downloads it. Returns its path, or nothing if it fails.
+    function Get-Installer($pattern, $url, $fileName) {
+        $local = Get-ChildItem -Path $installerFolder -Filter $pattern -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($local) { return $local.FullName }
+        New-Item -ItemType Directory -Path $downloadFolder -Force | Out-Null
+        $dest = Join-Path $downloadFolder $fileName
+        Say "   Downloading $fileName (this can take a while)..."
+        $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+        if (Test-Path $curl) {
+            & $curl -L --fail --retry 3 --silent --show-error -o $dest $url
+        } else {
+            $oldProgress = $ProgressPreference
+            $ProgressPreference = 'SilentlyContinue'
+            try { Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing } catch { Say "   $($_.Exception.Message)" Yellow }
+            $ProgressPreference = $oldProgress
+        }
+        if (Test-Path $dest) { return $dest }
+        Say "   Could not download $fileName. Check the internet, or put the file in the Installers folder." Yellow
+        return $null
+    }
+    # True only if the file has a valid digital signature from Unity
+    function Test-UnitySigned($path) {
+        $sig = Get-AuthenticodeSignature -FilePath $path
+        return ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'Unity Technologies')
+    }
 
     function Say($text, $color) {
         if (-not $color) { $color = 'White' }
@@ -69,39 +97,21 @@
         } | ForEach-Object { [pscustomobject]@{ Folder = $_.FullName; Owner = (Split-Path $p.LocalPath -Leaf); Home = $p.LocalPath } }
     }
 
-    # ---------- 0. Install anything missing from the Installers folder ----------
+    # ---------- 0. Install anything missing ----------
     Say ''
-    Say "0. Installing what is missing (Unity Hub, Unity $UnityVersion, Godot $GodotVersion)" Cyan
-    $haveInstallers = Test-Path $installerFolder
-    if (-not $haveInstallers) { Say "   No Installers folder next to the scripts ($installerFolder), so nothing can be installed." Yellow }
+    Say "0. Installing what is missing (Unity Hub, Godot $GodotVersion)" Cyan
 
     # Unity Hub (for every account)
     if (Test-Path "$env:ProgramFiles\Unity Hub\Unity Hub.exe") {
         Say '   Unity Hub is already installed.' Green
-    } elseif ($haveInstallers) {
-        $hubSetup = Get-ChildItem -Path $installerFolder -Filter 'UnityHubSetup*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($hubSetup) {
+    } else {
+        $hubSetup = Get-Installer 'UnityHubSetup*.exe' $hubUrl 'UnityHubSetup.exe'
+        if ($hubSetup -and -not (Test-UnitySigned $hubSetup)) {
+            Say '   STOPPED installing Unity Hub: the installer is not signed by Unity, so it was not run.' Red
+        } elseif ($hubSetup) {
             Say '   Installing Unity Hub (about 1 minute)...'
-            Start-Process -FilePath $hubSetup.FullName -ArgumentList '/S' -Wait
+            Start-Process -FilePath $hubSetup -ArgumentList '/S' -Wait
             if (Test-Path "$env:ProgramFiles\Unity Hub\Unity Hub.exe") { Say '   Unity Hub installed.' Green } else { Say '   Unity Hub did not install. Run UnityHubSetup.exe by hand and choose all users.' Yellow }
-        } else {
-            Say '   Unity Hub is missing and there is no UnityHubSetup.exe in the Installers folder.' Yellow
-        }
-    }
-
-    # Unity editor, where Unity Hub looks for it
-    $editorPath = Join-Path $env:ProgramFiles "Unity\Hub\Editor\$UnityVersion"
-    if (Test-Path (Join-Path $editorPath 'Editor\Unity.exe')) {
-        Say "   Unity $UnityVersion is already installed." Green
-    } elseif ($haveInstallers) {
-        $editorSetup = Get-ChildItem -Path $installerFolder -Filter "*$UnityVersion*.exe" -File -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($editorSetup) {
-            Say "   Installing Unity $UnityVersion. This takes 5 to 15 minutes; leave this window open..."
-            # /D must come last and must not have quotes, even with spaces in the path
-            Start-Process -FilePath $editorSetup.FullName -ArgumentList "/S /D=$editorPath" -Wait
-            if (Test-Path (Join-Path $editorPath 'Editor\Unity.exe')) { Say "   Unity $UnityVersion installed." Green } else { Say "   Unity $UnityVersion did not install. Install it from Unity Hub (Installs, Install Editor) instead." Yellow }
-        } else {
-            Say "   Unity $UnityVersion is missing and there is no installer with $UnityVersion in its name in the Installers folder." Yellow
         }
     }
 
@@ -109,25 +119,27 @@
     $godotTarget = Join-Path $env:ProgramFiles 'Godot'
     if (Get-ChildItem -Path $godotTarget -Filter "Godot_v$GodotVersion*.exe" -File -ErrorAction SilentlyContinue) {
         Say "   Godot $GodotVersion is already installed." Green
-    } elseif ($haveInstallers) {
-        $godotFiles = @(Get-ChildItem -Path $installerFolder -Filter "Godot_v$GodotVersion*" -File -ErrorAction SilentlyContinue)
-        if ($godotFiles.Count -gt 0) {
-            New-Item -ItemType Directory -Path $godotTarget -Force | Out-Null
-            $godotZip = $godotFiles | Where-Object { $_.Extension -eq '.zip' } | Select-Object -First 1
-            if ($godotZip) {
+    } else {
+        $godotExes = @(Get-ChildItem -Path $installerFolder -Filter "Godot_v$GodotVersion*.exe" -File -ErrorAction SilentlyContinue)
+        New-Item -ItemType Directory -Path $godotTarget -Force | Out-Null
+        if ($godotExes.Count -gt 0) {
+            # the program, plus its _console file if it is there
+            $godotExes | Copy-Item -Destination $godotTarget -Force
+        } else {
+            $godotZip = Get-Installer $godotZipName $godotUrl $godotZipName
+            if ($godotZip -and (Get-FileHash -Path $godotZip -Algorithm SHA512).Hash -ne $GodotZipSha512.ToUpper()) {
+                Say "   STOPPED installing Godot: the download does not match Godot's published checksum, so it was not used." Red
+            } elseif ($godotZip) {
                 $unzip = Join-Path $env:TEMP ('CodeNinjasGodot' + [guid]::NewGuid().ToString('N'))
-                Expand-Archive -Path $godotZip.FullName -DestinationPath $unzip -Force
+                Expand-Archive -Path $godotZip -DestinationPath $unzip -Force
                 Get-ChildItem -Path $unzip -Recurse -Filter '*.exe' -File | Copy-Item -Destination $godotTarget -Force
                 Remove-Item -Path $unzip -Recurse -Force -ErrorAction SilentlyContinue
-            } else {
-                # the program, plus its _console file if it is there
-                $godotFiles | Where-Object { $_.Extension -eq '.exe' } | Copy-Item -Destination $godotTarget -Force
             }
-            if (Get-ChildItem -Path $godotTarget -Filter "Godot_v$GodotVersion*.exe" -File -ErrorAction SilentlyContinue) { Say "   Godot $GodotVersion installed in C:\Program Files\Godot." Green } else { Say "   Godot $GodotVersion did not install." Yellow }
-        } else {
-            Say "   Godot $GodotVersion is missing and there is no Godot_v$GodotVersion file in the Installers folder." Yellow
         }
+        if (Get-ChildItem -Path $godotTarget -Filter "Godot_v$GodotVersion*.exe" -File -ErrorAction SilentlyContinue) { Say "   Godot $GodotVersion installed in C:\Program Files\Godot." Green } else { Say "   Godot $GodotVersion did not install." Yellow }
     }
+    # Remove the downloads once used
+    Remove-Item -Path $downloadFolder -Recurse -Force -ErrorAction SilentlyContinue
 
     # ---------- 1. Unity Hub and editors ----------
     Say ''
